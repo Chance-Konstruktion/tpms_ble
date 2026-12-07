@@ -1,36 +1,22 @@
 {
-  "config": {
-    "abort": {
-      "already_configured": "Urządzenie zostało już skonfigurowane",
-      "already_in_progress": "Konfiguracja w toku",
-      "no_devices_found": "Nie znaleziono żadnego urządzenia",
-      "not_supported": "Urządzenie nieobsługiwane"
-    },
-    "flow_title": "{name}",
-    "step": {
-      "bluetooth_confirm": {
-        "description": "Czy chcesz skonfigurować {name}?"
-      },
-      "user": {
-        "data": {
-          "address": "Urządzenie"
+    "config": {
+        "abort": {
+            "already_configured": "Urządzenie zostało już skonfigurowane",
+            "already_in_progress": "Konfiguracja w toku",
+            "no_devices_found": "Nie znaleziono żadnego urządzenia",
+            "not_supported": "Urządzenie nieobsługiwane"
         },
-        "description": "Wybierz urządzenie które chcesz skonfigurować"
-      },
-      "vehicle": {
-        "title": "Assign to vehicle",
-        "data": {
-          "vehicle": "Vehicle name",
-          "position": "Wheel position"
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "description": "Czy chcesz skonfigurować {name}?"
+            },
+            "user": {
+                "data": {
+                    "address": "Urządzenie"
+                },
+                "description": "Wybierz urządzenie które chcesz skonfigurować"
+            }
         }
-      },
-      "init": {
-        "title": "Vehicle grouping",
-        "data": {
-          "vehicle": "Vehicle name",
-          "position": "Wheel position"
-        }
-      }
     }
-  }
 }

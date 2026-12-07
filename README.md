@@ -70,14 +70,3 @@ Product Link: [AliExpress](https://www.aliexpress.com/item/1005013168188255.html
 
 <img width="375" src="https://github.com/user-attachments/assets/f07f5c66-783f-4132-904d-87bad44f186d" />
 
-## Vehicle grouping (TPMS sensors -> one vehicle device)
-
-A car has 4 wheels, a motorcycle 2 — but each BLE TPMS sensor is normally its own Home Assistant device, which clutters the dashboard.
-
-You can now group sensors into a shared **vehicle device**:
-
-1. During pairing (or later via **Config entry → Options** on the integration) enter a **Vehicle name** (e.g. `Car`, `Motorcycle`) and a **Wheel position** (`front_left`, `front_right`, `rear_left`, `rear_right`, `spare`, `front`, `rear`).
-2. All sensors that share the same vehicle name are attached to **one HA device** named after the vehicle.
-3. Entity names get prefixed with the position (e.g. *Front Left Pressure*), and each grouped sensor gets a `suggested_area` matching its wheel position — handy for spatial dashboards like [ha-spatialhub](https://gitlab.com/sn20x0/ha-spatialhub), where you then see one vehicle instead of 4 loose sensors.
-
-Changing the options reloads the config entry automatically; existing entities keep their unique IDs (based on the MAC address), so history is preserved.

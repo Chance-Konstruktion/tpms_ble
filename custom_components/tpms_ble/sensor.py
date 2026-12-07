@@ -1,7 +1,6 @@
 """Support for TPMS sensors."""
 from __future__ import annotations
 
-import dataclasses
 from datetime import datetime, timedelta, timezone
 from typing import Callable
 
@@ -37,33 +36,8 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.sensor import sensor_device_info_to_hass_device_info
 
-from .const import (
-    AREA_BY_POSITION,
-    CONF_POSITION,
-    CONF_VEHICLE,
-    DOMAIN,
-)
+from .const import DOMAIN
 from .device import device_key_to_bluetooth_entity_key
-
-
-def _position_label(position: str | None) -> str:
-    """Human readable wheel position, e.g. 'Front Left'."""
-    if not position:
-        return ""
-    return AREA_BY_POSITION.get(position, position.replace("_", " ").title())
-
-
-def _is_grouped(entry) -> bool:
-    """Whether this sensor should be grouped into a shared vehicle device."""
-    return bool(entry.options.get(CONF_VEHICLE)) or bool(
-        entry.options.get(CONF_POSITION)
-    )
-
-
-def _vehicle_name(entry) -> str:
-    """Name of the shared vehicle device for this config entry."""
-    return entry.options.get(CONF_VEHICLE) or entry.title
-
 
 SENSOR_DESCRIPTIONS: dict[str, SensorEntityDescription] = {
     TPMSSensor.PRESSURE: SensorEntityDescription(
@@ -151,60 +125,6 @@ async def async_setup_entry(
     ]
     device_data: TPMSBluetoothDeviceData = hass.data[DOMAIN][f"{entry.entry_id}_data"]
 
-    # Optional grouping info: vehicle name + wheel position. When set, all
-    # sensors of one vehicle are attached to a single shared HA device and
-    # each sensor gets a spatial suggested_area (for ha-spatialhub etc.).
-    grouped = _is_grouped(entry)
-    vehicle = _vehicle_name(entry) if grouped else None
-    position = entry.options.get(CONF_POSITION)
-    position_label = _position_label(position)
-    suggested_area = position_label if grouped and position_label else None
-
-    def _grouped_device_info(base_info: dict | None = None) -> DeviceInfo:
-        """DeviceInfo pointing at the shared vehicle device."""
-        info: DeviceInfo = {
-            "identifiers": {(DOMAIN, "vehicle", vehicle)},
-            "name": vehicle,
-            "model": "TPMS Vehicle",
-        }
-        if base_info:
-            if manufacturer := base_info.get("manufacturer"):
-                info["manufacturer"] = manufacturer
-        if suggested_area:
-            info["suggested_area"] = suggested_area
-        return info
-
-    class GroupedPassiveBluetoothSensorEntity(TPMSBluetoothSensorEntity):
-        """TPMS sensor entity attached to the shared vehicle device."""
-
-        @property
-        def device_info(self) -> DeviceInfo:
-            """Return device info for the shared vehicle device."""
-            base_info = next(iter(self.processor.devices.values()), {})
-            return _grouped_device_info(base_info)
-
-    def _async_add_grouped_entities(entities: list) -> None:
-        # Re-tag the auto-created entities so they land on the vehicle
-        # device instead of their own per-sensor bluetooth device.
-        for entity in entities:
-            entity.__class__ = GroupedPassiveBluetoothSensorEntity
-            # Keep the unique_id tied to the bluetooth address so existing
-            # entities are reused, but move them onto the shared vehicle
-            # device and prefix the friendly name with the wheel position
-            # (e.g. "Front Left Pressure") for a clean spatial dashboard.
-            entity.entity_description = dataclasses.replace(
-                entity.entity_description,
-                key=f"{coordinator.address}_{entity.entity_key.key}",
-            )
-            base_name = (
-                entity.entity_description.name
-                or entity.entity_key.key.replace("_", " ").title()
-            )
-            entity._attr_name = (
-                f"{position_label} {base_name}" if position_label else base_name
-            )
-        async_add_entities(entities)
-
     processor = PassiveBluetoothDataProcessor(sensor_update_to_bluetooth_data_update)
 
     # Track whether data age sensor has been created
@@ -213,48 +133,37 @@ async def async_setup_entry(
     def _async_add_entities_with_data_age(entities: list) -> None:
         """Add entities and create data age sensor on first update."""
         nonlocal data_age_sensor_created
-        if grouped:
-            _async_add_grouped_entities(entities)
-        else:
-            # Add the regular TPMS entities
-            async_add_entities(entities)
+        # Add the regular TPMS entities
+        async_add_entities(entities)
         # Create data age sensor once we have device info
         if not data_age_sensor_created and processor.devices:
             data_age_sensor_created = True
 
-            if grouped:
-                device_info = _grouped_device_info(
-                    next(iter(processor.devices.values()), {})
-                )
-                entity_device_name = (
-                    f"{vehicle} {position_label}" if position_label else vehicle
-                )
+            # Get base device info from processor for manufacturer/model
+            base_info = next(iter(processor.devices.values()), {})
+
+            # Build device_info with identifiers/connections to link to the
+            # same device as the other TPMS sensors
+            device_info: DeviceInfo = {
+                "identifiers": {(BLUETOOTH_DOMAIN, coordinator.address)},
+                "connections": {(CONNECTION_BLUETOOTH, coordinator.address)},
+            }
+            if manufacturer := base_info.get("manufacturer"):
+                device_info["manufacturer"] = manufacturer
+            if model := base_info.get("model"):
+                device_info["model"] = model
+
+            # Get device name from registry - prefer user-customized name
+            dev_reg = dr.async_get(hass)
+            device = dev_reg.async_get_device(
+                identifiers={(BLUETOOTH_DOMAIN, coordinator.address)}
+            )
+            if device:
+                entity_device_name = device.name_by_user or device.name
             else:
-                # Get base device info from processor for manufacturer/model
-                base_info = next(iter(processor.devices.values()), {})
-
-                # Build device_info with identifiers/connections to link to the
-                # same device as the other TPMS sensors
-                device_info: DeviceInfo = {
-                    "identifiers": {(BLUETOOTH_DOMAIN, coordinator.address)},
-                    "connections": {(CONNECTION_BLUETOOTH, coordinator.address)},
-                }
-                if manufacturer := base_info.get("manufacturer"):
-                    device_info["manufacturer"] = manufacturer
-                if model := base_info.get("model"):
-                    device_info["model"] = model
-
-                # Get device name from registry - prefer user-customized name
-                dev_reg = dr.async_get(hass)
-                device = dev_reg.async_get_device(
-                    identifiers={(BLUETOOTH_DOMAIN, coordinator.address)}
+                entity_device_name = base_info.get(
+                    "name", f"TPMS {coordinator.address[-5:].replace(':', '')}"
                 )
-                if device:
-                    entity_device_name = device.name_by_user or device.name
-                else:
-                    entity_device_name = base_info.get(
-                        "name", f"TPMS {coordinator.address[-5:].replace(':', '')}"
-                    )
 
             data_age_sensor = TPMSDataAgeSensorEntity(
                 hass, coordinator, device_data, device_info, entity_device_name
@@ -269,17 +178,6 @@ async def async_setup_entry(
     entry.async_on_unload(
         coordinator.async_register_processor(processor, SensorEntityDescription)
     )
-
-    # If options (vehicle/position) change via the options flow, reload so
-    # entities get re-attached to the right (shared) device.
-    entry.async_on_unload(entry.add_update_listener(_async_update_listener))
-
-
-async def _async_update_listener(
-    hass: HomeAssistant, entry: config_entries.ConfigEntry
-) -> None:
-    """Handle options update by reloading the config entry."""
-    await hass.config_entries.async_reload(entry.entry_id)
 
 
 class TPMSBluetoothSensorEntity(
