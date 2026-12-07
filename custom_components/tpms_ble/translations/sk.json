@@ -1,22 +1,36 @@
 {
-    "config": {
-        "abort": {
-            "already_configured": "Zariadenie je už nakonfigurované",
-            "already_in_progress": "Tok konfigurácie už prebieha",
-            "no_devices_found": "V sieti sa nenašli žiadne zariadenia",
-            "not_supported": "Zariadenie nie je podporované"
+  "config": {
+    "abort": {
+      "already_configured": "Zariadenie je už nakonfigurované",
+      "already_in_progress": "Tok konfigurácie už prebieha",
+      "no_devices_found": "V sieti sa nenašli žiadne zariadenia",
+      "not_supported": "Zariadenie nie je podporované"
+    },
+    "flow_title": "{name}",
+    "step": {
+      "bluetooth_confirm": {
+        "description": "Chcete nastaviť {name}?"
+      },
+      "user": {
+        "data": {
+          "address": "Zariadenie"
         },
-        "flow_title": "{name}",
-        "step": {
-            "bluetooth_confirm": {
-                "description": "Chcete nastaviť {name}?"
-            },
-            "user": {
-                "data": {
-                    "address": "Zariadenie"
-                },
-                "description": "Vyberte zariadenie, ktoré chcete nastaviť"
-            }
+        "description": "Vyberte zariadenie, ktoré chcete nastaviť"
+      },
+      "vehicle": {
+        "title": "Assign to vehicle",
+        "data": {
+          "vehicle": "Vehicle name",
+          "position": "Wheel position"
         }
+      },
+      "init": {
+        "title": "Vehicle grouping",
+        "data": {
+          "vehicle": "Vehicle name",
+          "position": "Wheel position"
+        }
+      }
     }
+  }
 }

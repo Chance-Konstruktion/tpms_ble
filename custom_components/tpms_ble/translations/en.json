@@ -1,22 +1,42 @@
 {
-    "config": {
-        "abort": {
-            "already_configured": "Device is already configured",
-            "already_in_progress": "Configuration flow is already in progress",
-            "no_devices_found": "No devices found on the network",
-            "not_supported": "Device not supported"
-        },
-        "flow_title": "{name}",
-        "step": {
-            "bluetooth_confirm": {
-                "description": "Do you want to setup {name}?"
-            },
-            "user": {
-                "data": {
-                    "address": "Device"
-                },
-                "description": "Choose a device to setup"
-            }
+  "config": {
+    "flow_title": "[%key:component::bluetooth::config::flow_title%]",
+    "step": {
+      "user": {
+        "description": "[%key:component::bluetooth::config::step::user::description%]",
+        "data": {
+          "address": "[%key:component::bluetooth::config::step::user::data::address%]"
         }
+      },
+      "bluetooth_confirm": {
+        "description": "[%key:component::bluetooth::config::step::bluetooth_confirm::description%]",
+        "data": {
+          "vehicle": "Vehicle name (e.g. Car, Motorcycle) - all sensors with the same name are grouped into one device",
+          "position": "Wheel position"
+        }
+      },
+      "vehicle": {
+        "title": "Assign to vehicle",
+        "description": "Group this TPMS sensor with other sensors into a vehicle device.",
+        "data": {
+          "vehicle": "Vehicle name (e.g. Car, Motorcycle) - all sensors with the same name are grouped into one device",
+          "position": "Wheel position"
+        }
+      },
+      "init": {
+        "title": "Vehicle grouping",
+        "description": "Assign this sensor to a vehicle and wheel position. Sensors that share a vehicle name appear together on one device (useful for spatial dashboards like SpatialHub).",
+        "data": {
+          "vehicle": "Vehicle name (e.g. Car, Motorcycle)",
+          "position": "Wheel position"
+        }
+      }
+    },
+    "abort": {
+      "not_supported": "Device not supported",
+      "no_devices_found": "[%key:common::config_flow::abort::no_devices_found%]",
+      "already_in_progress": "[%key:common::config_flow::abort::already_in_progress%]",
+      "already_configured": "[%key:common::config_flow::abort::already_configured_device%]"
     }
+  }
 }
